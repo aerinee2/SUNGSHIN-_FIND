@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { formatDate } from "../utils/date";
-import { CategoryIcon } from "./CategoryIcon";
+import { PostImage } from "./PostImage";
 
 export const NOTIFY_SCORE = 70; // 백엔드 NOTIFY_THRESHOLD 와 같은 값 (이 이상이면 알림)
 
@@ -28,7 +28,7 @@ export function MatchList({ matches, highlightId }) {
               aria-current={highlighted ? "true" : undefined}
             >
               <span className="match__thumb">
-                <CategoryIcon category={post.category} size={28} strokeWidth={1.4} />
+                <PostImage post={post} iconSize={28} />
               </span>
 
               <span className="match__info">

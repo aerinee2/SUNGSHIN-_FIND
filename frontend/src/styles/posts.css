@@ -345,6 +345,9 @@
   background: var(--found-bg);
   color: var(--found);
 }
+.detail__media.has-image {
+  height: 420px;
+}
 
 .detail__layout {
   display: grid;
@@ -781,4 +784,88 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--lilac-700);
+}
+
+/* ───── 게시물 사진 (#68) ───── */
+/* 사진이 들어가는 칸은 모서리를 따라 잘리도록 */
+.card__media,
+.match__thumb,
+.detail__media {
+  overflow: hidden;
+}
+.post-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 칸을 꽉 채우고 넘치는 부분은 잘라냄 */
+}
+/* 상세는 물건 전체가 보이도록 자르지 않고 맞춤 */
+.detail__media.has-image {
+  background: var(--surface-2);
+}
+.detail__media .post-image {
+  object-fit: contain;
+}
+@media (max-width: 744px) {
+  .detail__media.has-image {
+    height: 280px;
+  }
+}
+
+/* 등록 화면 사진 선택 칸 */
+.photo-picker {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--text-sub);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.photo-picker:hover,
+.photo-picker:focus-within {
+  border-color: var(--lilac-600);
+  background: var(--lilac-50);
+}
+/* 파일 선택 input 은 숨기고 감싼 label 을 버튼처럼 씀 (키보드 포커스는 유지) */
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.photo-preview__actions label:focus-within {
+  box-shadow: var(--focus);
+}
+.photo-picker__title {
+  color: var(--text);
+  font-weight: 600;
+}
+.photo-picker__hint {
+  font-size: 13px;
+}
+.photo-preview {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-preview__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
 }
