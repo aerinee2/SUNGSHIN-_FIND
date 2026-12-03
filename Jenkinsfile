@@ -22,16 +22,16 @@ pipeline {
     // Jenkins 에 GKE Credential 을 추가하면 생기는 ID (강의자료 10주차 47p, 53~54p)
     // "Google Service Account from private key" 로 등록하면 보통 프로젝트 이름이 ID 가 됨
     // -> Jenkins Credentials 목록에서 실제 ID 가 다르면 그 값으로 바꿀 것
-    CREDENTIALS_ID = 'iron-area-514720-j0'
+    CREDENTIALS_ID = '1388dd04-4281-4cb1-81e2-0965aff4805f'
 
     // Docker Hub 아이디 (강의자료 8주차 34p 에서 저장소 만든 계정)
     // 중앙 레포: #43 에서 k8s 매니페스트가 slwnt31/sungshin-find-*:latest 로 바뀌었으므로 slwnt31
     // 개인 Fork 연습 시: 본인 Docker Hub 아이디로 변경 (+ 본인 fork 의 k8s 매니페스트 image 도 같이 변경)
-    DOCKERHUB_ID = 'slwnt31'
+    DOCKERHUB_ID = 'aerinee2'
 
     // 배포할 네임스페이스
     // 중앙 레포: dev  /  개인 Fork 연습 시: dev-본인이름 (예: dev-yuri)
-    NAMESPACE = 'dev'
+    NAMESPACE = 'dev-yerin'
   }
 
   stages {
