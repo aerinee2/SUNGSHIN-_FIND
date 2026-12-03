@@ -7,6 +7,7 @@ const MOCK_CODE = "123456";
 const db = {
   users: JSON.parse(localStorage.getItem("sf_mock_users") ?? "[]"),
   verified: new Set(),
+  sentAt: {}, // 메일별 마지막 인증 코드 발송 시각
 };
 const saveUsers = () => localStorage.setItem("sf_mock_users", JSON.stringify(db.users));
 
@@ -22,7 +23,11 @@ const routes = [
   ["POST", /^\/api\/users\/email\/send-code\/$/, ({ body }) => {
     if (!body.email?.endsWith("@sungshin.ac.kr")) fail(400, { email: ["성신여대 메일만 쓸 수 있어요."] });
     if (db.users.some((u) => u.email === body.email)) fail(400, { email: ["이미 가입된 메일이에요."] });
-    return { detail: "인증 코드를 보냈어요." };
+    // 백엔드처럼 같은 메일은 1분에 1번만 (#66) + 남은 시간(Retry-After)
+    const wait = Math.ceil((60_000 - (Date.now() - (db.sentAt[body.email] ?? 0))) / 1000);
+    if (wait > 0) throw new ApiError(429, { detail: `인증 코드는 1분에 한 번만 발송할 수 있습니다. ${wait}초 후 다시 시도해 주세요.` }, { retryAfter: wait });
+    db.sentAt[body.email] = Date.now();
+    return { message: "인증 코드가 발송되었습니다." };
   }],
 
   ["POST", /^\/api\/users\/email\/verify-code\/$/, ({ body }) => {
@@ -82,6 +87,7 @@ const posts = [
 ];
 
 const serializePost = (p, user) => ({
+  image: null,
   ...p,
   post_type_display: label("post_type", p.post_type),
   category_display: label("category", p.category),
@@ -121,8 +127,11 @@ routes.push(
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map((p) => serializePost(p, user))],
 
-  ["POST", /^\/api\/posts\/$/, ({ body, user }) => {
+  ["POST", /^\/api\/posts\/$/, ({ body: raw, user }) => {
     if (!user) fail(401, { detail: "로그인이 필요해요." });
+    // 사진이 있으면 FormData 로 옴 → 일반 객체로 바꾸고, 사진은 브라우저 임시 주소로 (#68)
+    const body = raw instanceof FormData ? Object.fromEntries(raw) : raw;
+    if (body.image instanceof File) body.image = URL.createObjectURL(body.image);
     if (!body.title?.trim()) fail(400, { title: ["제목을 입력해 주세요."] });
     const post = { ...body, id: nextPostId++, status: "OPEN", author: user.nickname, created_at: new Date().toISOString() };
     posts.push(post);
