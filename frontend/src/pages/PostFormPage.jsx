@@ -1,8 +1,8 @@
-import { PackageOpen, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ImagePlus, PackageOpen, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { errorMessage, fieldErrors } from "../api/errors";
-import { createPost, getPostChoices } from "../api/posts";
+import { ApiError, errorMessage, fieldErrors } from "../api/errors";
+import { IMAGE_TYPES, checkImage, createPost, getPostChoices } from "../api/posts";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { SelectField } from "../components/SelectField";
 import { TextField } from "../components/TextField";
@@ -33,6 +33,23 @@ export function PostFormPage() {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [photo, setPhoto] = useState(null); // 선택한 사진 파일 (File)
+
+  // 미리보기용 임시 주소 (blob:...). 사진을 바꾸거나 화면을 나가면 메모리에서 정리
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => {
+    if (!photoUrl) return;
+    return () => URL.revokeObjectURL(photoUrl);
+  }, [photoUrl]);
+
+  function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // 같은 파일을 다시 골라도 onChange 가 오도록 비워둠
+    if (!file) return;
+    const problem = checkImage(file);
+    setErrors((prev) => ({ ...prev, image: problem ?? undefined }));
+    if (!problem) setPhoto(file);
+  }
 
   // 드롭다운 선택지는 백엔드 기준으로 받아옴 (선택지가 바뀌어도 프론트 수정 불필요)
   useEffect(() => {
@@ -50,9 +67,16 @@ export function PostFormPage() {
     setNotice("");
     setSubmitting(true);
     try {
-      const created = await createPost(form);
+      const created = await createPost(form, photo);
       navigate(`/posts/${created.id}`, { replace: true });
     } catch (err) {
+      // 413: 서버(nginx/ingress) 요청 크기 제한에 걸림
+      if (err instanceof ApiError && err.status === 413) {
+        setErrors({ image: "사진 용량이 너무 커요. 5MB 이하로 올려 주세요." });
+        setNotice("입력한 내용을 다시 확인해 주세요.");
+        setSubmitting(false);
+        return;
+      }
       const byField = fieldErrors(err);
       setErrors(byField);
       setNotice(Object.keys(byField).length ? "입력한 내용을 다시 확인해 주세요." : errorMessage(err));
@@ -109,6 +133,34 @@ export function PostFormPage() {
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className="form-section">
+          <legend className="form-section__title">사진 (선택)</legend>
+          {photoUrl ? (
+            <div>
+              <div className="photo-preview">
+                <img src={photoUrl} alt="선택한 사진 미리보기" />
+              </div>
+              <div className="photo-preview__actions">
+                <label className="btn btn--outline btn--sm">
+                  다른 사진 고르기
+                  <input type="file" accept={IMAGE_TYPES.join(",")} onChange={pickPhoto} className="file-input" />
+                </label>
+                <button type="button" className="btn btn--sm btn--danger" onClick={() => setPhoto(null)}>
+                  사진 빼기
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label className="photo-picker">
+              <input type="file" accept={IMAGE_TYPES.join(",")} onChange={pickPhoto} className="file-input" />
+              <ImagePlus size={32} strokeWidth={1.5} aria-hidden />
+              <span className="photo-picker__title">물건 사진 올리기</span>
+              <span className="photo-picker__hint">jpg, png, webp 파일 5MB 이하. 사진이 있으면 주인이 알아보기 쉬워요.</span>
+            </label>
+          )}
+          {errors.image && <p className="field__error">{errors.image}</p>}
         </fieldset>
 
         <h2 className="form-section__title">자세한 정보</h2>

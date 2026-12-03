@@ -8,7 +8,7 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 /**
  * 모든 API 호출이 거쳐가는 함수
- * - JSON 으로 주고받기
+ * - JSON 으로 주고받기 (body 가 FormData 면 파일 업로드용 multipart 로 보냄)
  * - 로그인 상태면 Authorization 헤더에 토큰 자동 첨부 (auth: false 면 안 붙임)
  * - access 토큰이 만료(401)되면 refresh 토큰으로 새로 받아서 한 번 더 시도
  * - 실패하면 ApiError 를 던짐 → 화면에서 try/catch 로 처리
@@ -44,13 +44,16 @@ async function send(method, url, body, token) {
     return mockRequest(method, url, body, token);
   }
 
-  const headers = { "Content-Type": "application/json" };
+  // FormData(사진 업로드)는 Content-Type 을 직접 정하면 안 됨
+  // → 브라우저가 파일 경계(boundary)를 넣은 multipart/form-data 로 알아서 채워줌
+  const isForm = body instanceof FormData;
+  const headers = isForm ? {} : { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${BASE_URL}${url}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isForm ? body : JSON.stringify(body),
   });
 
   const text = await res.text();
@@ -61,7 +64,10 @@ async function send(method, url, body, token) {
     data = text; // HTML 에러 페이지 등 JSON 이 아닌 응답
   }
 
-  if (!res.ok) throw new ApiError(res.status, data);
+  if (!res.ok) {
+    const retryAfter = Number(res.headers.get("Retry-After")) || null;
+    throw new ApiError(res.status, data, { retryAfter });
+  }
   return data;
 }
 

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import * as authApi from "../api/auth";
-import { errorMessage, fieldErrors } from "../api/errors";
+import { ApiError, errorMessage, fieldErrors } from "../api/errors";
 import { TextField } from "../components/TextField";
 import { SCHOOL_DOMAIN, isSchoolEmail, toSchoolEmail } from "../utils/email";
 
 const STEPS = ["메일 인증", "코드 확인", "정보 입력"];
-const RESEND_SECONDS = 30; // 코드 재발송 대기 시간 (메일 폭탄 방지)
+const RESEND_SECONDS = 60; // 코드 재발송 대기 시간. 백엔드 제한(같은 메일 1분에 1번, #66)과 맞춤
 const STEP_TITLES = ["학교 메일을 인증해 주세요", "메일로 받은 코드를 입력해 주세요", "거의 다 됐어요"];
 
 // 회원가입은 3단계: 1) 학교 메일로 코드 받기 → 2) 코드 확인 → 3) 닉네임·비밀번호 입력
@@ -41,6 +41,8 @@ export function SignupPage() {
     try {
       await action();
     } catch (err) {
+      // 429: 1분 안에 다시 보냄 → 서버가 알려준 남은 시간(Retry-After)으로 버튼 대기 시간을 맞춤
+      if (err instanceof ApiError && err.status === 429 && err.retryAfter) setCooldown(err.retryAfter);
       const byField = fieldErrors(err);
       setErrors(byField);
       if (Object.keys(byField).length === 0) setNotice(errorMessage(err));
@@ -124,8 +126,8 @@ export function SignupPage() {
               autoComplete="email"
               autoFocus
             />
-            <button className="btn btn--primary btn--block" disabled={submitting || !emailId.trim()}>
-              {submitting ? "보내는 중…" : "인증 코드 받기"}
+            <button className="btn btn--primary btn--block" disabled={submitting || !emailId.trim() || cooldown > 0}>
+              {submitting ? "보내는 중…" : cooldown > 0 ? `${cooldown}초 후 다시 받을 수 있어요` : "인증 코드 받기"}
             </button>
           </form>
         )}

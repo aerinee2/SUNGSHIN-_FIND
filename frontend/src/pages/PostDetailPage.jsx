@@ -5,6 +5,7 @@ import { ApiError, errorMessage } from "../api/errors";
 import { deletePost, getPost, getPostMatches, updatePostStatus } from "../api/posts";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { MatchList, NOTIFY_SCORE } from "../components/MatchList";
+import { PostImage } from "../components/PostImage";
 import { formatDate } from "../utils/date";
 import "../styles/posts.css";
 
@@ -135,8 +136,8 @@ export function PostDetailPage() {
         </span>
       </p>
 
-      <div className={`detail__media detail__media--${kind}`}>
-        <CategoryIcon category={post.category} size={96} strokeWidth={1.1} />
+      <div className={`detail__media detail__media--${kind}${post.image ? " has-image" : ""}`}>
+        <PostImage post={post} iconSize={96} />
       </div>
 
       {error && (

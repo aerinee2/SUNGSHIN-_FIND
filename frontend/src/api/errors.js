@@ -1,10 +1,12 @@
 // 백엔드가 4xx/5xx 로 응답했을 때 던지는 에러
 // data 에는 DRF 가 보낸 JSON 이 그대로 들어있음 (예: { email: ["이미 존재합니다."] })
+// retryAfter: 429(너무 많은 요청)일 때 서버가 알려준 "몇 초 뒤에 다시 시도" 값 (Retry-After 헤더)
 export class ApiError extends Error {
-  constructor(status, data) {
+  constructor(status, data, { retryAfter = null } = {}) {
     super(`HTTP ${status}`);
     this.status = status;
     this.data = data;
+    this.retryAfter = retryAfter;
   }
 }
 
