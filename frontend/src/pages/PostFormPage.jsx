@@ -47,8 +47,13 @@ export function PostFormPage() {
     e.target.value = ""; // 같은 파일을 다시 골라도 onChange 가 오도록 비워둠
     if (!file) return;
     const problem = checkImage(file);
-    setErrors((prev) => ({ ...prev, image: problem ?? undefined }));
-    if (!problem) setPhoto(file);
+    if (problem) {
+      // 잘못된 파일은 받지 않음. 이미 고른 사진이 있으면 그 사진이 그대로 올라간다는 걸 같이 알려줌
+      setErrors((prev) => ({ ...prev, image: photo ? `${problem} 이전에 고른 사진은 그대로 유지돼요.` : problem }));
+      return;
+    }
+    setErrors((prev) => ({ ...prev, image: undefined }));
+    setPhoto(file);
   }
 
   // 드롭다운 선택지는 백엔드 기준으로 받아옴 (선택지가 바뀌어도 프론트 수정 불필요)

@@ -149,8 +149,13 @@ export function SignupPage() {
               {submitting ? "확인하는 중…" : "코드 확인"}
             </button>
             <div className="form__row">
-              <button type="button" className="btn btn--text" onClick={() => sendCode()} disabled={submitting}>
-                코드 다시 받기
+              <button
+                type="button"
+                className="btn btn--text"
+                onClick={() => sendCode()}
+                disabled={submitting || cooldown > 0}
+              >
+                {cooldown > 0 ? `${cooldown}초 후 다시 받을 수 있어요` : "코드 다시 받기"}
               </button>
               <button type="button" className="btn btn--text" onClick={() => setStep(0)} disabled={submitting}>
                 메일 주소 바꾸기
