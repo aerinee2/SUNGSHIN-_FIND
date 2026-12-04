@@ -50,8 +50,11 @@ pipeline {
     stage("Build image") {
       steps {
         script {
-          backend  = docker.build("${DOCKERHUB_ID}/sungshin-find-backend:${env.BUILD_ID}",  "./backend")
-          frontend = docker.build("${DOCKERHUB_ID}/sungshin-find-frontend:${env.BUILD_ID}", "./frontend")
+          // GKE 노드가 amd64 라서 이미지도 amd64 로 빌드
+          // (Apple Silicon 맥 Jenkins 에서 그냥 빌드하면 arm64 이미지가 돼서 파드가 exec format error 로 죽음)
+          // 중앙 Jenkins(GCP VM, amd64)에서는 원래 amd64 라 결과가 같음
+          backend  = docker.build("${DOCKERHUB_ID}/sungshin-find-backend:${env.BUILD_ID}",  "--platform linux/amd64 ./backend")
+          frontend = docker.build("${DOCKERHUB_ID}/sungshin-find-frontend:${env.BUILD_ID}", "--platform linux/amd64 ./frontend")
         }
       }
     }
